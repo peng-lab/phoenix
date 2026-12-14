@@ -1,4 +1,5 @@
 # Phoenix 🐦‍🔥
+
 ### Pan-cancer virtual spatial transcriptomics from routine histology with Phoenix
 
 [![Tests][badge-tests]][tests]
@@ -92,7 +93,7 @@ toolkit -- but keep to the same split anyway if the build node has no internet.
 
 > [!WARNING]
 > `uv sync` removes packages that aren't declared in `pyproject.toml`. Once `flash-attn`, `xformers`
-> and `apex` are installed on top of `uv sync --extra full`, every *later* sync must add `--inexact`
+> and `apex` are installed on top of `uv sync --extra full`, every _later_ sync must add `--inexact`
 > (`uv sync --extra full --inexact`), or it will silently uninstall all three again.
 
 Verify the install:
@@ -113,6 +114,7 @@ forward pass itself must be run on the target GPU.
 ### Usage
 
 To load the 224x224 patches saved in an H5 file use
+
 ```python
 import numpy as np
 from torch.utils.data import DataLoader
@@ -120,7 +122,7 @@ from torchvision.transforms import v2
 from torchvision.transforms import InterpolationMode
 from phoenix.datasets.h5py_dataset import H5PYDataset
 
-gene_path = './xenium_human_multi.npy'
+gene_path = "./xenium_human_multi.npy"
 gene_list = list(np.load(gene_path))
 
 stats_path = "./stats_table.npz"
@@ -151,12 +153,13 @@ dataloader = DataLoader(
     num_workers=4,
     pin_memory=True,
 )
-print('Length dataset & dataloader:', (len(dataset), len(dataloader)))
+print("Length dataset & dataloader:", (len(dataset), len(dataloader)))
 ```
 
 To load the model weights hosted on HuggingFace use
 <br>
 (We recommend using the model trained on the Nest)
+
 ```
 #https://huggingface.co/peng-lab/phoenix/resolve/main/weights/flow/tenx/multi/cell/20x/discrete/flow_model.pth
 https://huggingface.co/peng-lab/phoenix/resolve/main/weights/flow/nest/multi/cell/20x/discrete/flow_model.pth
@@ -165,9 +168,10 @@ https://huggingface.co/peng-lab/phoenix/resolve/main/weights/flow/nest/multi/cel
 To load the vision encoder and flow transformer use
 <br>
 (We recommend using the optimized implementation)
+
 ```python
 from phoenix.models.flow_llama3 import FlowTransformerModel, FlowTransformerConfig
-#from phoenix.models.flow_simple import FlowTransformerModel, FlowTransformerConfig
+# from phoenix.models.flow_simple import FlowTransformerModel, FlowTransformerConfig
 
 vision_model = timm.create_model(
     "vit_giant_patch14_reg4_dinov2",
@@ -196,15 +200,16 @@ flow_model = FlowTransformerModel(
         cls_drop=0.1,
         checkpoint=False,
     ),
-    vision_model=vision_model
+    vision_model=vision_model,
 )
 
-state_dict = torch.load(state_path, map_location='cuda:0')
+state_dict = torch.load(state_path, map_location="cuda:0")
 flow_model.load_state_dict(state_dict, strict=True)
 flow_model = flow_model.eval().cuda()
 ```
 
 To make a forward pass and check that it works use
+
 ```python
 x = torch.rand(1, 377, 1).cuda()
 t = torch.rand(x.shape[0]).cuda()
@@ -215,6 +220,7 @@ print("Output:", output.size())
 ```
 
 To predict gene expression from histology images use
+
 ```python
 from phoenix.helpers.inference import FlowPipeline
 
@@ -241,6 +247,7 @@ For questions, help requests, and bug reports, please use the [issue tracker][].
 ## Citation
 
 In case you found our work useful, please consider citing us:
+
 ```
 @article{tran/gindra2026.04.25.720812,
 	author = {Tran, Manuel and Gindra, Rushin H. and Putze, Philipp and Senbai, Kang and Palla, Giovanni and Kos, Tina and Falcomat{\`a}, Chiara and Wang, Chen and Guo, Ruifeng (Ray) and Boxberg, Melanie and Berclaz, Luc M. and Lindner, Lars H. and Bergmayr, Linda and Kn{\"o}sel, Thomas and Jurmeister, Philipp and Klauschen, Frederick and Homicsko, Krisztian and Gottardo, Raphael and Eckstein, Markus and Matek, Christian and Mock, Andreas and Theis, Fabian J. and Saur, Dieter and Peng, Tingying},
