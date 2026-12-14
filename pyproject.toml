@@ -102,6 +102,14 @@ envs.docs.scripts.build = "sphinx-build -M html docs docs/_build -W {args}"
 envs.docs.scripts.clean = "git clean -fdX -- {args:docs}"
 envs.docs.scripts.open = "python -m webbrowser -t docs/_build/html/index.html"
 envs.docs.dependency-groups = [ "doc" ]
+envs.hatch-check-code.dependencies = [ "prek" ]
+envs.hatch-check-code.scripts.lint-check = "echo 'try `hatch check code --fix`'; false"
+envs.hatch-check-code.scripts.lint-fix = "prek run -a --no-group=format --no-group=typecheck"
+envs.hatch-check-fmt.dependencies = [ "prek" ]
+envs.hatch-check-fmt.scripts.format-check = "echo 'try `hatch check fmt --fix`'; false"
+envs.hatch-check-fmt.scripts.format-fix = "prek run -a --group=format --no-group=typecheck"
+envs.hatch-check-types.scripts.check = [ "mypy" ]
+envs.hatch-check-types.dependency-groups = [ "typecheck", "test" ]
 # Install the `full` extra so CI actually exercises datasets/, models.flow_simple,
 # trainers/, and helpers/ (segmentor.py included) instead of skipping every
 # torch-dependent test. The apex/flash-attn/xformers-only modules (flow_llama3,
@@ -119,14 +127,6 @@ envs.hatch-test.overrides.matrix.deps.env-vars = [
   { value = "allow", key = "UV_PRERELEASE", if = [ "pre" ] },
 ]
 envs.hatch-test.dependency-groups = [ "dev", "test" ]
-envs.hatch-check-fmt.dependencies = [ "prek" ]
-envs.hatch-check-fmt.scripts.format-check = "echo 'try `hatch check fmt --fix`'; false"
-envs.hatch-check-fmt.scripts.format-fix = "prek run -a --group=format --no-group=typecheck"
-envs.hatch-check-code.dependencies = [ "prek" ]
-envs.hatch-check-code.scripts.lint-check = "echo 'try `hatch check code --fix`'; false"
-envs.hatch-check-code.scripts.lint-fix = "prek run -a --no-group=format --no-group=typecheck"
-envs.hatch-check-types.scripts.check = [ "mypy" ]
-envs.hatch-check-types.dependency-groups = [ "typecheck", "test" ]
 
 [tool.ruff]
 line-length = 120
@@ -168,6 +168,10 @@ lint.per-file-ignores."*/__init__.py" = [ "F401" ]
 lint.per-file-ignores."docs/*" = [ "I" ]
 lint.per-file-ignores."tests/*" = [ "D" ]
 lint.pydocstyle.convention = "numpy"
+
+[tool.pyproject-fmt]
+# cap the generated "Python :: 3.X" classifiers at the newest version the CI matrix tests
+max_supported_python = "3.14"
 
 [tool.mypy]
 files = [ "src", "tests" ]
