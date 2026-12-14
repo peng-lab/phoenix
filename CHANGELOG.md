@@ -14,6 +14,15 @@ and this project adheres to [Semantic Versioning][].
 
 - Basic tool, preprocessing and plotting functions
 - `SpatialDataset(native_mpp=...)` to override the H&E pixel size.
+- Installation guide at `docs/installation.md`; the README install section now links to it.
+
+### Changed
+
+- **Breaking:** the `full` extra is removed. A plain `pip install` now pulls everything phoenix needs (torch,
+  torchvision, timm, h5py, spatialdata, pytorch-lightning, segmentation), with torch unpinned. The
+  `torch==2.12.1` / `torchvision==0.27.1` pin for the CUDA 13 flash-attn wheel, and `vector-quantize-pytorch`, moved
+  to the new `optimized` extra. Replace `uv sync --extra full` with `uv sync` (or `uv sync --extra optimized` for the
+  H100 stack).
 
 ### Fixed
 
