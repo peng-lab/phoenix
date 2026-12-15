@@ -26,6 +26,7 @@ classifiers = [
 dependencies = [
   "anndata>=0.12.2",
   "h5py",
+  "huggingface-hub",
   "matplotlib",
   "numpy>=2",
   "pillow",
