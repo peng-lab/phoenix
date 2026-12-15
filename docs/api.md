@@ -9,7 +9,6 @@
 .. autosummary::
     :toctree: generated
 
-    datasets.h5py_dataset.H5PYDataset
     datasets.zarr_dataset.SpatialDataset
 ```
 
@@ -66,5 +65,4 @@ docstrings in the source for usage.
     helpers.demo_plot.to_dense
     helpers.demo_plot.norm01
     helpers.demo_plot.set_active_layer
-    helpers.segmentor.NucleiPatchExtractor
 ```

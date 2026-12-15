@@ -28,9 +28,9 @@ For the optimized H100 variant (fused `apex`/`flash-attn`/`xformers` kernels), C
 
 ## Usage
 
-Phoenix predicts an expression vector for every cell in an H&E image, in four steps: download the model
-files, cut one 224x224 patch centred on each cell, load the model, and sample. The
-[demo notebook](phoenix_demo.ipynb) runs the whole thing on a small example.
+Phoenix predicts an expression vector for every cell in an H&E image, in five steps: download the model
+files, build a SpatialData store of the slide, cut one 224x224 patch centred on each cell, load the model, and
+sample. The [demo notebook](phoenix_demo.ipynb) runs the whole thing on a small example.
 
 ### 1. Download the model files
 
@@ -51,14 +51,56 @@ gene_list = list(np.load(panel_path))
 statistics = np.load(stats_path)
 ```
 
-### 2. Load cell patches
+### 2. Build a SpatialData store
 
-Both datasets cut one patch per cell covering 112 µm (224 px at 0.5 µm/px, i.e. 20x) and pass it through the same
-transform. The normalisation constants belong to the trained model; do not change them.
+Phoenix reads cells from a [SpatialData](https://spatialdata.scverse.org) `.zarr` store built with
+[spatialrefinery](https://github.com/peng-lab/spatialrefinery), which is installed with Phoenix.
+spatialrefinery segments nuclei on a plain H&E slide, or converts a 10x Xenium run with its aligned H&E, into a store
+holding the H&E image, the nucleus boundaries and a cell table over the gene panel.
+
+**From an H&E slide only:**
+
+```python
+import anndata as ad
+import pandas as pd
+from spatialrefinery.segmentation.instanseg import segment_wsi
+from spatialrefinery.segmentation.to_spatialdata import default_zarr_path, geojson_to_spatialdata
+
+slide = "my_slide.svs"  # SVS, NDPI, OME-TIFF or another TIFF-backed format
+
+# the store's (empty) cell table is laid out over the Phoenix gene panel
+ad.AnnData(var=pd.DataFrame(index=gene_list)).write_h5ad("panel_template.h5ad")
+
+cells = segment_wsi(slide, outdir="segmentation")  # InstanSeg nuclei; a CUDA GPU is strongly recommended
+zarr_path = default_zarr_path(slide, "stores")  # -> stores/my_slide.zarr
+geojson_to_spatialdata(
+    geojson_path=cells,
+    zarr_path=zarr_path,
+    image_path=slide,
+    template_adata_path="panel_template.h5ad",
+)
+```
+
+**From a Xenium run** (to compare predictions with measured expression):
+
+```python
+from spatialrefinery import xenium_to_spatialdata
+
+zarr_path = xenium_to_spatialdata(dataset_path="raw/my_xenium_run", output_path="stores")
+```
+
+See the [spatialrefinery documentation](https://spatialrefinery.readthedocs.io) for the options of both.
+
+### 3. Load cell patches
+
+`SpatialDataset` cuts one patch per cell, centred on it and covering 112 µm (224 px at 0.5 µm/px, i.e. 20x), reading
+the H&E pixel size from the store. The normalisation constants belong to the trained model; do not change them.
 
 ```python
 from torch.utils.data import DataLoader
 from torchvision.transforms import InterpolationMode, v2
+
+from phoenix.datasets.zarr_dataset import SpatialDataset
 
 image_transform = v2.Compose(
     [
@@ -68,45 +110,9 @@ image_transform = v2.Compose(
         v2.Normalize((0.707223, 0.578729, 0.703617), (0.211883, 0.230117, 0.177517)),
     ]
 )
-```
-
-Pick the dataset that matches what you start from:
-
-|                     | **H5PYDataset**                                      | **SpatialDataset**                                                                    |
-| ------------------- | ---------------------------------------------------- | ------------------------------------------------------------------------------------- |
-| You start from      | an H&E image only (slide, core or region)            | a SpatialData `.zarr` store, e.g. a Xenium run with registered H&E                    |
-| Cells come from     | Phoenix segments nuclei (InstanSeg)                  | the store's `nucleus_boundaries`                                                      |
-| Pixel size          | you pass `native_mpp`                                | read from the store                                                                   |
-| The store must hold | —                                                    | `he_image`, `nucleus_boundaries`, a table with every panel gene and `obsm["spatial"]` |
-| Coordinates out     | `(x, y)` in H&E pixels                               | `(x, y)` in the `nucleus_boundaries` coordinate system                                |
-| Typical use         | predicting on new slides that have no molecular data | comparing predictions with measured expression                                        |
-
-**From an H&E image (H5).** Segment once and write the patches to an HDF5 file, then read them back:
-
-```python
-from pathlib import Path
-
-from phoenix.datasets.h5py_dataset import H5PYDataset
-from phoenix.helpers.segmentor import NucleiPatchExtractor
-
-Path("patches").mkdir(exist_ok=True)
-# native_mpp is your scan's pixel size in µm/px; 0.2125 is only an example
-extractor = NucleiPatchExtractor(native_mpp=0.2125, target_mpp=0.5, patch_size=224)
-h5_path, n_cells = extractor.process("my_he_image.tif", out_dir="patches")
-
-dataset = H5PYDataset(image_path=h5_path, transform=image_transform)
-dataloader = DataLoader(dataset, batch_size=128, shuffle=False, num_workers=4)
-```
-
-`process` reads the full-resolution image into memory, so for a whole slide, run it on tissue regions or cores.
-
-**From a SpatialData store (zarr):**
-
-```python
-from phoenix.datasets.zarr_dataset import SpatialDataset
 
 dataset = SpatialDataset(
-    zarr_path="demo.zarr",
+    zarr_path=zarr_path,
     table_type="table",
     gene_list=gene_list,
     patch_size=224,
@@ -116,7 +122,7 @@ dataset = SpatialDataset(
 dataloader = DataLoader(dataset, batch_size=128, shuffle=False, num_workers=0)
 ```
 
-### 3. Load the model
+### 4. Load the model
 
 `flow_simple` is the pure-PyTorch model and runs on CPU or any GPU. CPU works, but the ViT-Giant encoder makes it
 slow for more than a few thousand cells. For the fused-kernel variant on H100s, see the
@@ -162,7 +168,7 @@ flow_model.load_state_dict(torch.load(state_path, map_location="cpu"), strict=Tr
 flow_model = flow_model.eval().to(device)
 ```
 
-### 4. Predict gene expression
+### 5. Predict gene expression
 
 ```python
 import anndata as ad
@@ -175,13 +181,13 @@ gex_pred, coords_list = pipeline(gene_list, dataloader)  # gex_pred: (n_cells, n
 
 adata = ad.AnnData(X=gex_pred)
 adata.var_names = gene_list
-# H&E pixels for H5PYDataset, the nucleus_boundaries coordinate system for SpatialDataset
+# cell centres in the store's nucleus_boundaries coordinate system
 adata.obsm["spatial"] = np.concatenate(coords_list)
 ```
 
 ### Batch inference over many slides
 
-For many slides, the scripts in [`scripts/`](scripts) run steps 2–4 over a list of SpatialData `.zarr` stores and
+For many slides, the scripts in [`scripts/`](scripts) run steps 3–5 over a list of SpatialData `.zarr` stores and
 write the prediction back into each store as `pred_table`, next to the measured table. A run is resumable: stores
 that already hold a `pred_table` are skipped. The scripts are not installed by `pip`, so clone the repository to use
 them.
