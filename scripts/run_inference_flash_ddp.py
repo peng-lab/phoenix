@@ -8,8 +8,8 @@ clock. Model, weights, image normalisation, gene panel order, de-normalisation, 
 store is enough, use `run_inference_flash.py`, which is simpler and has no Lightning dependency.
 
 Like `run_inference_flash.py`, this builds the flow transformer from `phoenix.models.flow_llama3`, the
-optimized apex/flash-attn/xformers reimplementation (see README.md's "Optimized model variant" section
-for the install steps). `flow_llama3.FlashAttention.forward` hardcodes
+optimized apex/flash-attn/xformers reimplementation (see docs/installation.md for the
+install steps). `flow_llama3.FlashAttention.forward` hardcodes
 `@torch.autocast(device_type="cuda", ...)` and calls `flash_attn_func`, so this script is CUDA-only
 (sm_80+); use `run_inference.py` on CPU or on GPUs older than Ampere.
 

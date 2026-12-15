@@ -4,7 +4,7 @@ Run Phoenix inference over a list of SpatialData `.zarr` stores on a single devi
 
 Identical to `run_inference.py` except for one line: the flow transformer is built from
 `phoenix.models.flow_llama3` instead of `phoenix.models.flow_simple`, the optimized apex/flash-attn/
-xformers reimplementation (see README.md's "Optimized model variant" section for the install steps).
+xformers reimplementation (see docs/installation.md for the install steps).
 The two are mathematically equivalent -- weights, image normalisation, gene panel order, de-
 normalisation and the sampler are all unchanged -- so this script exists for throughput, not for a
 different model.
