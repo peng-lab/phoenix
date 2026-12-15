@@ -17,8 +17,8 @@ import pytest
         ("phoenix.trainers.mixer_trainer", ["pytorch_lightning"]),
     ],
 )
-def test_importable_with_full_extra(module_name, extra_deps):
-    """These modules only need base deps + the `full` extra (torch, h5py, spatialdata, ...)."""
+def test_importable_with_base_install(module_name, extra_deps):
+    """These modules only need the base install (torch, h5py, spatialdata, ...)."""
     pytest.importorskip("torch")
     for dep in extra_deps:
         pytest.importorskip(dep)
@@ -32,12 +32,11 @@ def test_importable_with_full_extra(module_name, extra_deps):
         ("phoenix.models.mlp_mixer_ae", ["apex", "xformers", "vector_quantize_pytorch"]),
     ],
 )
-def test_importable_with_optional_extras(module_name, required):
+def test_importable_with_optimized_stack(module_name, required):
     """
-    These modules need packages that are deliberately not part of any pip extra
-    (apex/flash-attn/xformers; see README.md's "Optimized model variant" section for how to
-    install them); skipped whenever they aren't present, which is the expected default CI
-    environment.
+    These modules need the `optimized` extra (vector_quantize_pytorch) plus apex/flash-attn/xformers,
+    which are deliberately not part of any pip extra (see docs/installation.md for how to install
+    them); skipped whenever they aren't present, which is the expected default CI environment.
     """
     for dep in required:
         pytest.importorskip(dep)

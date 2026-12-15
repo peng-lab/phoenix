@@ -9,7 +9,6 @@
 .. autosummary::
     :toctree: generated
 
-    datasets.h5py_dataset.H5PYDataset
     datasets.zarr_dataset.SpatialDataset
 ```
 
@@ -28,7 +27,7 @@
 
 `models.flow_llama3` and `models.mlp_mixer_ae` provide optimized variants of the same
 architecture built on `apex`, `flash-attn`, and `xformers`. `flash-attn` and `xformers` have
-prebuilt wheels (see README.md's "Optimized model variant" section) but are platform-specific
+prebuilt wheels (see {doc}`installation`) but are platform-specific
 (linux x86_64, sm_80+ GPU) and are not part of the docs build environment; `apex` has no wheel
 index at all and must be built from source against the installed torch. The modules cannot be
 imported here and are intentionally left out of the generated API reference; see their
@@ -66,5 +65,4 @@ docstrings in the source for usage.
     helpers.demo_plot.to_dense
     helpers.demo_plot.norm01
     helpers.demo_plot.set_active_layer
-    helpers.segmentor.NucleiPatchExtractor
 ```

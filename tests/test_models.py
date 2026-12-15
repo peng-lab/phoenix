@@ -57,7 +57,7 @@ def test_flow_transformer_model_requires_conditioning():
 
 # ---------------------------------------------------------------------------
 # Optimized variants: need apex/flash-attn/xformers, which are deliberately not part of any pip
-# extra (see pyproject.toml and README.md's "Optimized model variant" section), plus flash-attn
+# extra (see pyproject.toml and docs/installation.md), plus flash-attn
 # specifically requires a CUDA runtime. These are skipped in any environment lacking that stack --
 # which is the expected default -- but will run wherever it's actually available.
 # ---------------------------------------------------------------------------

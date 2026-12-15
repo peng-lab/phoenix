@@ -17,172 +17,134 @@ Phoenix is a (latent) flow matching generative model that predicts spatially res
 
 ## Installation
 
-You need to have Python 3.12 or newer installed on your system.
-If you don't have Python installed, we recommend installing [uv][].
-
-We recommend managing dependencies in project-specific virtual environments to avoid dependency conflicts.
-This is most convenient using package managers such as [uv][].
-
-Install the latest development version:
+Phoenix needs Python 3.12 or newer. It runs on CPU and on any GPU:
 
 ```bash
-pip install git+https://github.com/peng-lab/phoenix.git  # (or `uv add`)
+pip install "phoenix @ git+https://github.com/peng-lab/phoenix.git"  # (or `uv add`)
 ```
 
-### Optimized model variant (H100 / CUDA 13)
+For the optimized H100 variant (fused `apex`/`flash-attn`/`xformers` kernels), Colab, and troubleshooting, see the
+[installation guide](https://phoenix.readthedocs.io/page/installation.html).
 
-`phoenix.models.flow_llama3` and `phoenix.models.mlp_mixer_ae` are optimized reimplementations of
-the flow transformer and the latent autoencoder, built on `apex`, `flash-attn` and `xformers` fused
-kernels. `phoenix.models.flow_simple` is a pure-torch equivalent that needs none of this and is what
-the `full` extra alone gives you — use it unless you specifically need the optimized variant's speed.
+## Usage
 
-Requirements: Linux x86_64, Python 3.12–3.14, a CUDA 13.0 toolkit (`nvcc`) to build `apex` and
-`xformers`, and a GPU
-of compute capability sm_80 or newer (A100/H100/H200) — the published `flash-attn` wheels carry no
-kernels for older GPUs (e.g. sm_75), so this stack imports but cannot run on those.
+Phoenix predicts an expression vector for every cell in an H&E image, in five steps: download the model
+files, build a SpatialData store of the slide, cut one 224x224 patch centred on each cell, load the model, and
+sample. The [demo notebook](phoenix_demo.ipynb) runs the whole thing on a small example.
 
-```bash
-git clone https://github.com/peng-lab/phoenix.git && cd phoenix
-uv sync --extra full          # installs torch==2.12.1 / torchvision==0.27.1, pinned to match
-                               # the flash-attn build below -- there is no CUDA-13 flash-attn
-                               # wheel for torch 2.13 yet
+### 1. Download the model files
 
-uv pip install --index https://wheels.astral.sh/simple/cu130/ \
-    "flash-attn==2.8.3.post1+cu.13.0.torch.2.12"
-```
-
-`apex` has no wheel index and must be built from source against the torch just installed, since its
-`fused_layer_norm_cuda` extension (used by `apex.normalization.FusedRMSNorm`) links torch's ABI:
-
-```bash
-git clone https://github.com/NVIDIA/apex.git && cd apex
-uv pip install ninja
-
-# TORCH_CUDA_ARCH_LIST must match your target GPU's compute capability (9.0 for H100). Leaving it
-# unset lets torch auto-detect the *build* host's GPU, which silently produces a wheel that only
-# runs there.
-TORCH_CUDA_ARCH_LIST="9.0" APEX_CPP_EXT=1 APEX_CUDA_EXT=1 \
-    uv build --wheel --no-build-isolation -o /path/to/wheel/output .
-
-uv pip install /path/to/wheel/output/apex-0.1-*.whl
-```
-
-The published `xformers` wheel (`uv pip install xformers`) is prebuilt for a fixed torch/CUDA/Python
-combination and quietly falls back to it: install it against a mismatched combo and it still imports,
-but ops like `xformers.ops.SwiGLU` silently run their eager PyTorch fallback instead of the fused
-kernel. Build it from source instead, pinned to sm_90 the same way as `apex` above:
-
-```bash
-git clone --recursive https://github.com/facebookresearch/xformers.git && cd xformers
-uv pip install ninja
-
-TORCH_CUDA_ARCH_LIST="9.0" \
-    uv build --wheel --no-build-isolation -o /path/to/wheel/output .
-
-uv pip install /path/to/wheel/output/xformers-*.whl
-```
-
-`--recursive` matters here: `xformers` vendors `cutlass` and `flash-attention` as git submodules and
-its `setup.py` needs them checked out to build the CUDA extensions.
-
-On a SLURM cluster, run the build steps above as a batch job submitted from a node with the target
-GPU (compute nodes commonly have no internet access, so `git clone` and `uv pip install ninja`
-above must run on a login/head node first). `nvcc` cross-compiles for whatever `TORCH_CUDA_ARCH_LIST`
-says, so the build itself does not need the target GPU physically present -- only a matching CUDA
-toolkit -- but keep to the same split anyway if the build node has no internet.
-
-> [!WARNING]
-> `uv sync` removes packages that aren't declared in `pyproject.toml`. Once `flash-attn`, `xformers`
-> and `apex` are installed on top of `uv sync --extra full`, every _later_ sync must add `--inexact`
-> (`uv sync --extra full --inexact`), or it will silently uninstall all three again.
-
-Verify the install:
-
-```bash
-python -c "
-import torch, flash_attn, xformers
-from apex.normalization import FusedRMSNorm
-from flash_attn import flash_attn_func
-from xformers.ops import SwiGLU
-print(torch.__version__, torch.version.cuda)
-"
-```
-
-`flash-attn`'s kernels only run on an sm_80+ device, so the import above succeeds anywhere but the
-forward pass itself must be run on the target GPU.
-
-### Usage
-
-To load the 224x224 patches saved in an H5 file use
+A checkpoint comes with a gene panel (which genes, in which order) and normalisation statistics. All three must come
+from the same training set.
 
 ```python
 import numpy as np
-from torch.utils.data import DataLoader
-from torchvision.transforms import v2
-from torchvision.transforms import InterpolationMode
-from phoenix.datasets.h5py_dataset import H5PYDataset
+from huggingface_hub import hf_hub_download
 
-gene_path = "./xenium_human_multi.npy"
-gene_list = list(np.load(gene_path))
+repo, trained_on = "peng-lab/phoenix", "nest"  # Nest-trained, multi-organ panel (recommended)
 
-stats_path = "./stats_table.npz"
+state_path = hf_hub_download(repo, f"weights/flow/{trained_on}/multi/cell/20x/discrete/flow_model.pth")
+stats_path = hf_hub_download(repo, f"statistics/{trained_on}/multi/cell/discrete/stats_table.npz")
+panel_path = hf_hub_download(repo, "panels/xenium_human_multi.npy")
+
+gene_list = list(np.load(panel_path))
 statistics = np.load(stats_path)
+```
 
-bicubic = InterpolationMode.BICUBIC
+### 2. Build a SpatialData store
+
+Phoenix reads cells from a [SpatialData](https://spatialdata.scverse.org) `.zarr` store built with
+[spatialrefinery](https://github.com/peng-lab/spatialrefinery), which is installed with Phoenix.
+spatialrefinery segments nuclei on a plain H&E slide, or converts a 10x Xenium run with its aligned H&E, into a store
+holding the H&E image, the nucleus boundaries and a cell table over the gene panel.
+
+**From an H&E slide only:**
+
+```python
+import anndata as ad
+import pandas as pd
+from spatialrefinery.segmentation.instanseg import segment_wsi
+from spatialrefinery.segmentation.to_spatialdata import default_zarr_path, geojson_to_spatialdata
+
+slide = "my_slide.svs"  # SVS, NDPI, OME-TIFF or another TIFF-backed format
+
+# the store's (empty) cell table is laid out over the Phoenix gene panel
+ad.AnnData(var=pd.DataFrame(index=gene_list)).write_h5ad("panel_template.h5ad")
+
+cells = segment_wsi(slide, outdir="segmentation")  # InstanSeg nuclei; a CUDA GPU is strongly recommended
+zarr_path = default_zarr_path(slide, "stores")  # -> stores/my_slide.zarr
+geojson_to_spatialdata(
+    geojson_path=cells,
+    zarr_path=zarr_path,
+    image_path=slide,
+    template_adata_path="panel_template.h5ad",
+)
+```
+
+**From a Xenium run** (to compare predictions with measured expression):
+
+```python
+from spatialrefinery import xenium_to_spatialdata
+
+zarr_path = xenium_to_spatialdata(dataset_path="raw/my_xenium_run", output_path="stores")
+```
+
+See the [spatialrefinery documentation](https://spatialrefinery.readthedocs.io) for the options of both.
+
+### 3. Load cell patches
+
+`SpatialDataset` cuts one patch per cell, centred on it and covering 112 µm (224 px at 0.5 µm/px, i.e. 20x), reading
+the H&E pixel size from the store. The normalisation constants belong to the trained model; do not change them.
+
+```python
+from torch.utils.data import DataLoader
+from torchvision.transforms import InterpolationMode, v2
+
+from phoenix.datasets.zarr_dataset import SpatialDataset
+
 image_transform = v2.Compose(
     [
-        v2.Resize((224, 224), bicubic),
+        v2.Resize((224, 224), InterpolationMode.BICUBIC),
         v2.CenterCrop((224, 224)),
         v2.ToTensor(),
-        v2.Normalize(
-            (0.707223, 0.578729, 0.703617),
-            (0.211883, 0.230117, 0.177517),
-        ),
+        v2.Normalize((0.707223, 0.578729, 0.703617), (0.211883, 0.230117, 0.177517)),
     ]
 )
 
-image_path = "./demo_patch.h5"
-dataset = H5PYDataset(
-    image_path=image_path,
-    transform=image_transform,
+dataset = SpatialDataset(
+    zarr_path=zarr_path,
+    table_type="table",
+    gene_list=gene_list,
+    patch_size=224,
+    target_mpp=0.5,
+    image_transform=image_transform,
 )
-dataloader = DataLoader(
-    dataset,
-    batch_size=128,
-    shuffle=False,
-    num_workers=4,
-    pin_memory=True,
-)
-print("Length dataset & dataloader:", (len(dataset), len(dataloader)))
+dataloader = DataLoader(dataset, batch_size=128, shuffle=False, num_workers=0)
 ```
 
-To load the model weights hosted on HuggingFace use
-<br>
-(We recommend using the model trained on the Nest)
+### 4. Load the model
 
-```
-#https://huggingface.co/peng-lab/phoenix/resolve/main/weights/flow/tenx/multi/cell/20x/discrete/flow_model.pth
-https://huggingface.co/peng-lab/phoenix/resolve/main/weights/flow/nest/multi/cell/20x/discrete/flow_model.pth
-```
-
-To load the vision encoder and flow transformer use
-<br>
-(We recommend using the optimized implementation)
+`flow_simple` is the pure-PyTorch model and runs on CPU or any GPU. CPU works, but the ViT-Giant encoder makes it
+slow for more than a few thousand cells. For the fused-kernel variant on H100s, see the
+[installation guide](https://phoenix.readthedocs.io/page/installation.html).
 
 ```python
-from phoenix.models.flow_llama3 import FlowTransformerModel, FlowTransformerConfig
-# from phoenix.models.flow_simple import FlowTransformerModel, FlowTransformerConfig
+import timm
+import torch
+
+from phoenix.models.flow_simple import FlowTransformerConfig, FlowTransformerModel
+
+device = "cuda" if torch.cuda.is_available() else "cpu"
 
 vision_model = timm.create_model(
     "vit_giant_patch14_reg4_dinov2",
-    pretrained=False,
+    pretrained=False,  # the encoder weights are part of flow_model.pth
     img_size=224,
     num_classes=0,
     global_pool="token",
     init_values=1e-5,
     dynamic_img_size=False,
 )
-
 flow_model = FlowTransformerModel(
     FlowTransformerConfig(
         d_genes=1,
@@ -202,39 +164,48 @@ flow_model = FlowTransformerModel(
     ),
     vision_model=vision_model,
 )
-
-state_dict = torch.load(state_path, map_location="cuda:0")
-flow_model.load_state_dict(state_dict, strict=True)
-flow_model = flow_model.eval().cuda()
+flow_model.load_state_dict(torch.load(state_path, map_location="cpu"), strict=True)
+flow_model = flow_model.eval().to(device)
 ```
 
-To make a forward pass and check that it works use
+### 5. Predict gene expression
 
 ```python
-x = torch.rand(1, 377, 1).cuda()
-t = torch.rand(x.shape[0]).cuda()
-c = torch.rand(1, 256, 1536).cuda()
+import anndata as ad
 
-output = flow_model(x, t, c)
-print("Output:", output.size())
-```
-
-To predict gene expression from histology images use
-
-```python
 from phoenix.helpers.inference import FlowPipeline
 
-pipeline = FlowPipeline(
-    model=flow_model,
-    stats=statistics,
-    t_0=0.0,
-    t_1=1.0,
-    atol=1e-1,
-    rtol=1e-1,
-)
+# lower atol/rtol give more accurate results at the cost of more ODE solver steps
+pipeline = FlowPipeline(model=flow_model, stats=statistics, atol=1e-1, rtol=1e-1)
+gex_pred, coords_list = pipeline(gene_list, dataloader)  # gex_pred: (n_cells, n_genes), columns in gene_list order
 
-gex_pred, coords_list = pipeline(gene_list, dataloader)
+adata = ad.AnnData(X=gex_pred)
+adata.var_names = gene_list
+# cell centres in the store's nucleus_boundaries coordinate system
+adata.obsm["spatial"] = np.concatenate(coords_list)
 ```
+
+### Batch inference over many slides
+
+For many slides, the scripts in [`scripts/`](scripts) run steps 3–5 over a list of SpatialData `.zarr` stores and
+write the prediction back into each store as `pred_table`, next to the measured table. A run is resumable: stores
+that already hold a `pred_table` are skipped. The scripts are not installed by `pip`, so clone the repository to use
+them.
+
+| Script                                                             | Model         | Hardware                                      |
+| ------------------------------------------------------------------ | ------------- | --------------------------------------------- |
+| [`run_inference.py`](scripts/run_inference.py)                     | `flow_simple` | CPU or any GPU                                |
+| [`run_inference_flash.py`](scripts/run_inference_flash.py)         | `flow_llama3` | one sm_80+ GPU, with the optimized stack      |
+| [`run_inference_flash_ddp.py`](scripts/run_inference_flash_ddp.py) | `flow_llama3` | several sm_80+ GPUs per store (Lightning DDP) |
+
+```bash
+python scripts/run_inference.py \
+    --weights flow_model.pth --panel xenium_human_multi.npy --stats stats_table.npz \
+    slide_a.zarr slide_b.zarr
+```
+
+All three use the same weights, panel, statistics and sampler as the steps above, with `atol=rtol=1e-1` by default.
+SLURM batch scripts for each are in [`slurm_scripts/`](slurm_scripts).
 
 ## Release notes
 

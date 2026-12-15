@@ -9,6 +9,7 @@ If you use Phoenix in your research, please cite {cite}`TranGindra2026`. Phoenix
 :hidden: true
 :maxdepth: 1
 
+installation.md
 api.md
 changelog.md
 contributing.md
