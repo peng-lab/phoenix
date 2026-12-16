@@ -242,6 +242,6 @@ See the [full license text][license] for the exact terms.
 [issue tracker]: https://github.com/peng-lab/phoenix/issues
 [tests]: https://github.com/peng-lab/phoenix/actions/workflows/test.yaml
 [badge-tests]: https://img.shields.io/github/actions/workflow/status/peng-lab/phoenix/test.yaml?branch=main
-[badge-docs]: https://app.readthedocs.org/projects/phoenix/badge/
-[documentation]: https://phoenix.readthedocs.io
-[changelog]: https://phoenix.readthedocs.io/page/changelog.html
+[badge-docs]: https://app.readthedocs.org/projects/phoenix-spatial/badge/
+[documentation]: https://phoenix-spatial.readthedocs.io
+[changelog]: https://phoenix-spatial.readthedocs.io/page/changelog.html

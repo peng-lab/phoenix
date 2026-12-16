@@ -4,7 +4,7 @@
   "checkout": null,
   "context": {
     "cookiecutter": {
-      "project_name": "phoenix",
+      "project_name": "phoenix-spatial",
       "package_name": "phoenix",
       "project_description": "Pan-cancer virtual spatial transcriptomics from routine histology",
       "author_full_name": "Rushin Gindra",

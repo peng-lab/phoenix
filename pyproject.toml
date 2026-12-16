@@ -3,7 +3,7 @@ build-backend = "hatchling.build"
 requires = [ "hatchling" ]
 
 [project]
-name = "phoenix"
+name = "phoenix-spatial"
 version = "1.0.0"
 description = "Pan-cancer virtual spatial transcriptomics from routine histology with Phoenix"
 readme = "README.md"
@@ -51,7 +51,7 @@ optional-dependencies.optimized = [
   "vector-quantize-pytorch",
 ]
 # https://docs.pypi.org/project_metadata/#project-urls
-urls.Documentation = "https://phoenix.readthedocs.io/"
+urls.Documentation = "https://phoenix-spatial.readthedocs.io/"
 urls.Homepage = "https://github.com/peng-lab/phoenix"
 urls.Source = "https://github.com/peng-lab/phoenix"
 
@@ -94,6 +94,9 @@ typecheck = [
 # metadata containing direct references otherwise. This also means the built wheel is not
 # uploadable to PyPI (which forbids direct references) -- phoenix is installed from git, not PyPI.
 metadata.allow-direct-references = true
+# The distribution is `phoenix-spatial` (the `phoenix` names on PyPI and Read the Docs are taken), but the
+# import package stays `phoenix`; without this, hatchling would look for src/phoenix_spatial.
+build.targets.wheel.packages = [ "src/phoenix" ]
 envs.default.installer = "uv"
 envs.default.dependency-groups = [ "dev" ]
 envs.docs.scripts.build = "sphinx-build -M html docs docs/_build -W {args}"
