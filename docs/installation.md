@@ -12,8 +12,12 @@ Phoenix needs Python 3.12 or newer. We recommend installing it into a fresh virt
 ## Standard install
 
 ```bash
-pip install "phoenix @ git+https://github.com/peng-lab/phoenix.git"   # or: uv add "phoenix @ git+..."
+pip install --pre phoenix-spatial   # or: uv add --prerelease=allow phoenix-spatial
 ```
+
+The distribution is called `phoenix-spatial` on PyPI; the import name stays `phoenix`. `--pre` is needed while
+Phoenix, and its `spatialrefinery` dependency, only have pre-releases. For the latest development version, install from
+GitHub instead: `pip install "phoenix-spatial @ git+https://github.com/peng-lab/phoenix.git"`.
 
 This installs everything Phoenix uses (PyTorch, timm, h5py, SpatialData, Lightning, nuclei segmentation). It does not
 pin PyTorch, so an existing installation is reused. For a GPU, install the CUDA build of PyTorch you want _first_,

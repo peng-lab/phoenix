@@ -13,5 +13,6 @@ installation.md
 api.md
 changelog.md
 contributing.md
+releasing.md
 references.md
 ```
