@@ -12,11 +12,13 @@ Phoenix needs Python 3.12 or newer. We recommend installing it into a fresh virt
 ## Standard install
 
 ```bash
-pip install --pre phoenix-spatial   # or: uv add --prerelease=allow phoenix-spatial
+pip install --pre phoenix-spatial   # or: uv add phoenix-spatial
 ```
 
-The distribution is called `phoenix-spatial` on PyPI; the import name stays `phoenix`. `--pre` is needed while
-Phoenix, and its `spatialrefinery` dependency, only have pre-releases. For the latest development version, install from
+The distribution is called `phoenix-spatial` on PyPI; the import name stays `phoenix`. pip needs `--pre` while
+Phoenix, and its `spatialrefinery` dependency, only have pre-releases. uv needs no flag: it takes a pre-release when a
+package has nothing else. Don't pass `--prerelease=allow` to uv: it also pulls in pre-releases of unrelated
+dependencies, such as a numpy release candidate that `instanseg`'s `fastremap` dependency fails to import with. For the latest development version, install from
 GitHub instead: `pip install "phoenix-spatial @ git+https://github.com/peng-lab/phoenix.git"`.
 
 This installs everything Phoenix uses (PyTorch, timm, h5py, SpatialData, Lightning, nuclei segmentation). It does not

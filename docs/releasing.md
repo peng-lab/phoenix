@@ -79,7 +79,7 @@ first successful upload.
 
     ```bash
     uv venv /tmp/phx-wheel
-    uv pip install -p /tmp/phx-wheel --prerelease=allow dist/*.whl
+    uv pip install -p /tmp/phx-wheel dist/*.whl
     /tmp/phx-wheel/bin/python -c "import importlib.metadata as m; print(m.version('phoenix-spatial'))"   # -> 0.0.1rc1
     /tmp/phx-wheel/bin/python -c "from phoenix.models.flow_simple import FlowTransformerModel"
     ```
@@ -99,7 +99,7 @@ first successful upload.
 
     ```bash
     uv venv /tmp/phx-test
-    uv pip install -p /tmp/phx-test --prerelease=allow \
+    uv pip install -p /tmp/phx-test \
       --index-url https://test.pypi.org/simple/ \
       --extra-index-url https://pypi.org/simple/ \
       --index-strategy unsafe-best-match \
@@ -127,8 +127,8 @@ first successful upload.
 ## Phase 5: Verify and follow up
 
 - [ ] In a clean environment, `pip install --pre phoenix-spatial` installs `0.0.1rc1`. While no final release exists,
-      a plain `pip install phoenix-spatial` does not pick up a pre-release. With uv, use
-      `uv pip install --prerelease=allow phoenix-spatial`.
+      a plain `pip install phoenix-spatial` does not pick up a pre-release. With uv, a plain
+      `uv pip install phoenix-spatial` works.
 - [ ] Repeat the import checks from Phase 3.
 - [ ] Read the Docs: make sure the `phoenix-spatial` project exists, and optionally activate `v0.0.1rc1` under
       _Versions_.
@@ -149,7 +149,11 @@ workflow file name (`release.yaml`) and environment name (`pypi` or `testpypi`).
 : A dependency is a git or URL reference. Replace it with a released version on PyPI.
 
 `spatialrefinery` doesn't resolve
-: It only has pre-releases. Pass `--pre` to pip or `--prerelease=allow` to uv.
+: It only has pre-releases. Pass `--pre` to pip; uv takes them without a flag.
+
+`import instanseg` fails with `invalid literal for int() with base 10: '0rc1'`
+: A numpy release candidate was installed, usually by `uv … --prerelease=allow`, and `fastremap` can't parse its
+version. Reinstall without that flag.
 
 The workflow waits forever at _Upload release to PyPI_
 : The `pypi` environment has a required reviewer. Approve the deployment from the workflow run page.

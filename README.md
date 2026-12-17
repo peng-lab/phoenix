@@ -20,7 +20,7 @@ Phoenix is a (latent) flow matching generative model that predicts spatially res
 Phoenix needs Python 3.12 or newer. It runs on CPU and on any GPU:
 
 ```bash
-pip install --pre phoenix-spatial  # (or `uv add --prerelease=allow phoenix-spatial`)
+pip install --pre phoenix-spatial  # (or `uv add phoenix-spatial`)
 ```
 
 For the optimized H100 variant (fused `apex`/`flash-attn`/`xformers` kernels), Colab, and troubleshooting, see the
