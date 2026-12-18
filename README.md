@@ -20,17 +20,17 @@ Phoenix is a (latent) flow matching generative model that predicts spatially res
 Phoenix needs Python 3.12 or newer. It runs on CPU and on any GPU:
 
 ```bash
-pip install "phoenix @ git+https://github.com/peng-lab/phoenix.git"  # (or `uv add`)
+pip install --pre phoenix-spatial  # (or `uv add phoenix-spatial`)
 ```
 
 For the optimized H100 variant (fused `apex`/`flash-attn`/`xformers` kernels), Colab, and troubleshooting, see the
-[installation guide](https://phoenix.readthedocs.io/page/installation.html).
+[installation guide](https://phoenix-spatial.readthedocs.io/page/installation.html).
 
 ## Usage
 
 Phoenix predicts an expression vector for every cell in an H&E image, in five steps: download the model
 files, build a SpatialData store of the slide, cut one 224x224 patch centred on each cell, load the model, and
-sample. The [demo notebook](phoenix_demo.ipynb) runs the whole thing on a small example.
+sample. The [demo notebook](https://github.com/peng-lab/phoenix/blob/main/phoenix_demo.ipynb) runs the whole thing on a small example.
 
 ### 1. Download the model files
 
@@ -126,7 +126,7 @@ dataloader = DataLoader(dataset, batch_size=128, shuffle=False, num_workers=0)
 
 `flow_simple` is the pure-PyTorch model and runs on CPU or any GPU. CPU works, but the ViT-Giant encoder makes it
 slow for more than a few thousand cells. For the fused-kernel variant on H100s, see the
-[installation guide](https://phoenix.readthedocs.io/page/installation.html).
+[installation guide](https://phoenix-spatial.readthedocs.io/page/installation.html).
 
 ```python
 import timm
@@ -187,16 +187,16 @@ adata.obsm["spatial"] = np.concatenate(coords_list)
 
 ### Batch inference over many slides
 
-For many slides, the scripts in [`scripts/`](scripts) run steps 3–5 over a list of SpatialData `.zarr` stores and
+For many slides, the scripts in [`scripts/`](https://github.com/peng-lab/phoenix/tree/main/scripts) run steps 3–5 over a list of SpatialData `.zarr` stores and
 write the prediction back into each store as `pred_table`, next to the measured table. A run is resumable: stores
 that already hold a `pred_table` are skipped. The scripts are not installed by `pip`, so clone the repository to use
 them.
 
-| Script                                                             | Model         | Hardware                                      |
-| ------------------------------------------------------------------ | ------------- | --------------------------------------------- |
-| [`run_inference.py`](scripts/run_inference.py)                     | `flow_simple` | CPU or any GPU                                |
-| [`run_inference_flash.py`](scripts/run_inference_flash.py)         | `flow_llama3` | one sm_80+ GPU, with the optimized stack      |
-| [`run_inference_flash_ddp.py`](scripts/run_inference_flash_ddp.py) | `flow_llama3` | several sm_80+ GPUs per store (Lightning DDP) |
+| Script                                                                                                           | Model         | Hardware                                      |
+| ---------------------------------------------------------------------------------------------------------------- | ------------- | --------------------------------------------- |
+| [`run_inference.py`](https://github.com/peng-lab/phoenix/blob/main/scripts/run_inference.py)                     | `flow_simple` | CPU or any GPU                                |
+| [`run_inference_flash.py`](https://github.com/peng-lab/phoenix/blob/main/scripts/run_inference_flash.py)         | `flow_llama3` | one sm_80+ GPU, with the optimized stack      |
+| [`run_inference_flash_ddp.py`](https://github.com/peng-lab/phoenix/blob/main/scripts/run_inference_flash_ddp.py) | `flow_llama3` | several sm_80+ GPUs per store (Lightning DDP) |
 
 ```bash
 python scripts/run_inference.py \
@@ -205,7 +205,7 @@ python scripts/run_inference.py \
 ```
 
 All three use the same weights, panel, statistics and sampler as the steps above, with `atol=rtol=1e-1` by default.
-SLURM batch scripts for each are in [`slurm_scripts/`](slurm_scripts).
+SLURM batch scripts for each are in [`slurm_scripts/`](https://github.com/peng-lab/phoenix/tree/main/slurm_scripts).
 
 ## Release notes
 
@@ -242,6 +242,6 @@ See the [full license text][license] for the exact terms.
 [issue tracker]: https://github.com/peng-lab/phoenix/issues
 [tests]: https://github.com/peng-lab/phoenix/actions/workflows/test.yaml
 [badge-tests]: https://img.shields.io/github/actions/workflow/status/peng-lab/phoenix/test.yaml?branch=main
-[badge-docs]: https://app.readthedocs.org/projects/phoenix/badge/
-[documentation]: https://phoenix.readthedocs.io
-[changelog]: https://phoenix.readthedocs.io/page/changelog.html
+[badge-docs]: https://app.readthedocs.org/projects/phoenix-spatial/badge/
+[documentation]: https://phoenix-spatial.readthedocs.io
+[changelog]: https://phoenix-spatial.readthedocs.io/page/changelog.html

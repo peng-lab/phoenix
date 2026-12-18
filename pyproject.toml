@@ -3,11 +3,12 @@ build-backend = "hatchling.build"
 requires = [ "hatchling" ]
 
 [project]
-name = "phoenix"
-version = "1.0.0"
+name = "phoenix-spatial"
+version = "0.0.1rc1"
 description = "Pan-cancer virtual spatial transcriptomics from routine histology with Phoenix"
 readme = "README.md"
-license = { file = "LICENSE" }
+license = "PolyForm-Noncommercial-1.0.0"
+license-files = [ "LICENSE" ]
 maintainers = [
   { name = "Rushin Gindra", email = "rushin.gindra@helmholtz-munich.de" },
 ]
@@ -16,11 +17,13 @@ authors = [
 ]
 requires-python = ">=3.12"
 classifiers = [
-  "License :: Other/Proprietary License",
+  "Development Status :: 3 - Alpha",
+  "Intended Audience :: Science/Research",
   "Programming Language :: Python :: 3 :: Only",
   "Programming Language :: Python :: 3.12",
   "Programming Language :: Python :: 3.13",
   "Programming Language :: Python :: 3.14",
+  "Topic :: Scientific/Engineering :: Bio-Informatics",
   "Typing :: Typed",
 ]
 dependencies = [
@@ -35,7 +38,7 @@ dependencies = [
   "scipy",
   "session-info2",
   "spatialdata>=0.8",
-  "spatialrefinery[segmentation] @ git+https://github.com/peng-lab/spatialrefinery.git@main",
+  "spatialrefinery[segmentation]>=0.0.1rc1",
   "timm",
   "torch",
   "torchvision",
@@ -51,7 +54,8 @@ optional-dependencies.optimized = [
   "vector-quantize-pytorch",
 ]
 # https://docs.pypi.org/project_metadata/#project-urls
-urls.Documentation = "https://phoenix.readthedocs.io/"
+urls.Changelog = "https://phoenix-spatial.readthedocs.io/en/latest/changelog.html"
+urls.Documentation = "https://phoenix-spatial.readthedocs.io/"
 urls.Homepage = "https://github.com/peng-lab/phoenix"
 urls.Source = "https://github.com/peng-lab/phoenix"
 
@@ -90,10 +94,12 @@ typecheck = [
 ]
 
 [tool.hatch]
-# Required for the spatialrefinery git reference in the base dependencies; hatchling refuses to build
-# metadata containing direct references otherwise. This also means the built wheel is not
-# uploadable to PyPI (which forbids direct references) -- phoenix is installed from git, not PyPI.
-metadata.allow-direct-references = true
+# The distribution is `phoenix-spatial` (the `phoenix` names on PyPI and Read the Docs are taken), but the
+# import package stays `phoenix`; without this, hatchling would look for src/phoenix_spatial.
+build.targets.wheel.packages = [ "src/phoenix" ]
+# Keep the sdist to the package, tests and docs: the demo notebook (6.7 MB) and the batch/SLURM scripts are
+# repository-only and are not installed by pip.
+build.targets.sdist.exclude = [ "/phoenix_demo.ipynb", "/scripts", "/slurm_scripts" ]
 envs.default.installer = "uv"
 envs.default.dependency-groups = [ "dev" ]
 envs.docs.scripts.build = "sphinx-build -M html docs docs/_build -W {args}"
