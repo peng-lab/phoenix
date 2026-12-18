@@ -42,13 +42,14 @@ print(out.shape)  # torch.Size([1, 377, 1])
 ## Optimized variant for H100 (CUDA 13)
 
 `phoenix.models.flow_llama3` and `phoenix.models.mlp_mixer_ae` reimplement the flow transformer and the latent
-autoencoder with the fused kernels from `apex`, `flash-attn` and `xformers`. **You only need this for speed.**
+autoencoder with the fused kernels from `apex` and `flash-attn`, and the SwiGLU layer from `xformers`. **You only
+need this for speed.**
 `phoenix.models.flow_simple` from the standard install loads the same weights.
 
 Requirements:
 
 - Linux x86_64 and Python 3.12–3.14.
-- A CUDA 13.0 toolkit (`nvcc`), to build `apex` and `xformers`.
+- A CUDA 13.0 toolkit (`nvcc`), to build `apex`.
 - A GPU of compute capability sm_80 or newer (A100/H100/H200). The `flash-attn` wheels have no kernels for older GPUs.
 
 Run all steps from a clone of the repository:
@@ -69,11 +70,10 @@ git clone https://github.com/NVIDIA/apex.git
 (cd apex && TORCH_CUDA_ARCH_LIST="9.0" APEX_CPP_EXT=1 APEX_CUDA_EXT=1 \
     uv build --wheel --no-build-isolation -o ../wheels .)
 
-# 4. xformers (build from source; --recursive fetches its cutlass/flash-attention submodules)
-git clone --recursive https://github.com/facebookresearch/xformers.git
-(cd xformers && TORCH_CUDA_ARCH_LIST="9.0" uv build --wheel --no-build-isolation -o ../wheels .)
+uv pip install wheels/apex-*.whl
 
-uv pip install wheels/apex-*.whl wheels/xformers-*.whl
+# 4. xformers (pure Python) + mslk, the kernel package it depends on, built for torch 2.12
+uv pip install --index https://download.pytorch.org/whl/cu130 "xformers==0.0.36" "mslk==1.2.0"
 ```
 
 `TORCH_CUDA_ARCH_LIST` must match the compute capability of the GPU you will run on: `9.0` for H100, `"8.0;9.0"` for
@@ -97,14 +97,19 @@ print(torch.__version__, torch.version.cuda, torch.cuda.get_device_capability())
 > uninstalled.
 
 **On a SLURM cluster:** compute nodes often have no internet. Run the `git clone` and `uv pip install` steps on a login
-node, and the two `uv build` steps as a batch job. `nvcc` cross-compiles for `TORCH_CUDA_ARCH_LIST`, so the build node
+node, and the apex `uv build` step as a batch job. `nvcc` cross-compiles for `TORCH_CUDA_ARCH_LIST`, so the build node
 needs the CUDA 13 toolkit but not the target GPU.
 
 ## Troubleshooting
 
 - **`no kernel image is available for execution on the device`**: `apex` or `flash-attn` was built for a different GPU.
   Rebuild with the right `TORCH_CUDA_ARCH_LIST`, or use `flow_simple`.
-- **`xformers` is slow:** the PyPI `xformers` wheel imports even when it does not match your torch/CUDA/Python, but
-  then `SwiGLU` runs its eager PyTorch fallback without any error. Build it from source as in step 4.
-- **`flash_attn`, `apex` or `xformers` disappeared:** a `uv sync` without `--inexact` removed them. Reinstall them from
-  `wheels/`.
+- **`xformers` warns that `mslk` could not be imported or loaded:** `mslk` must match your torch version
+  (see its [compatibility table](https://github.com/meta-pytorch/MSLK#release-compatibility-table): `1.2.0` for torch
+  2.12). The `mslk` on PyPI is an empty placeholder, so a plain `pip install xformers` does not give you a working one.
+  Install both from the PyTorch index as in step 4.
+- **`SwiGLU` is not fused:** since 0.0.36, `xformers` is pure Python and its fused SwiGLU kernel is not part of the
+  open-source release, so `SwiGLU` always runs as plain PyTorch ops. This is expected; building `xformers` from source
+  does not change it.
+- **`flash_attn`, `apex` or `xformers` disappeared:** a `uv sync` without `--inexact` removed them. Reinstall `apex`
+  from `wheels/`, and rerun steps 2 and 4.
