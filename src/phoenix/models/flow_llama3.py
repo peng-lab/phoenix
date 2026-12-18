@@ -213,7 +213,10 @@ class LabelEmbedder(nn.Module):
 
 class SwiGLUFFNFused(nn.Module):
     """
-    The position-wise feed-forward neural network, backed by `xformers`' fused SwiGLU.
+    The position-wise feed-forward neural network, backed by `xformers`' SwiGLU.
+
+    Since `xformers` 0.0.36 its open-source release has no fused SwiGLU kernel, so this runs as plain PyTorch ops;
+    the name is kept for compatibility.
 
     Parameters
     ----------

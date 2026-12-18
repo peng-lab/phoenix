@@ -24,7 +24,7 @@ Phoenix needs Python 3.12 or newer. It runs on CPU and on any GPU:
 pip install --pre phoenix-spatial  # (or `uv add phoenix-spatial`)
 ```
 
-For the optimized H100 variant (fused `apex`/`flash-attn`/`xformers` kernels), Colab, and troubleshooting, see the
+For the optimized H100 variant (fused `apex`/`flash-attn` kernels plus `xformers`), Colab, and troubleshooting, see the
 [installation guide](https://phoenix-spatial.readthedocs.io/page/installation.html).
 
 ## Usage

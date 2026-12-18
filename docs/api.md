@@ -26,10 +26,11 @@
 ```
 
 `models.flow_llama3` and `models.mlp_mixer_ae` provide optimized variants of the same
-architecture built on `apex`, `flash-attn`, and `xformers`. `flash-attn` and `xformers` have
-prebuilt wheels (see {doc}`installation`) but are platform-specific
-(linux x86_64, sm_80+ GPU) and are not part of the docs build environment; `apex` has no wheel
-index at all and must be built from source against the installed torch. The modules cannot be
+architecture built on `apex`, `flash-attn`, and `xformers`. `flash-attn` has prebuilt wheels
+(see {doc}`installation`) but is platform-specific (linux x86_64, sm_80+ GPU); `xformers` is pure
+Python but needs `mslk`, a CUDA kernel package that must match the installed torch. None of them are
+part of the docs build environment, and `apex` has no wheel index at all and must be built from
+source against the installed torch. The modules cannot be
 imported here and are intentionally left out of the generated API reference; see their
 docstrings in the source for usage.
 
