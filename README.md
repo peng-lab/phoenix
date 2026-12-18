@@ -1,6 +1,6 @@
 # Phoenix 🐦‍🔥
 
-### Pan-cancer virtual spatial transcriptomics from routine histology with Phoenix
+## Pan-cancer virtual spatial transcriptomics from routine histology with Phoenix
 
 [![Tests][badge-tests]][tests]
 [![Documentation][badge-docs]][documentation]

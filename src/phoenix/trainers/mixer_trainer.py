@@ -275,34 +275,22 @@ class MixerTrainer(pl.LightningModule):
 
 @dataclass
 class TrainerConfig:
-    """
-    The lightning trainer configuration class.
-
-    Attributes
-    ----------
-    warmup_steps
-        Number of learning-rate warmup steps.
-    total_steps
-        Total number of scheduled training steps.
-    betas
-        AdamW `(beta1, beta2)` coefficients.
-    start_lr
-        Learning rate at step 0.
-    max_lr
-        Peak learning rate.
-    final_lr
-        Learning rate at `total_steps`.
-    weight_decay
-        AdamW weight decay.
-    """
+    """The lightning trainer configuration class."""
 
     warmup_steps: int = 0
+    """Number of learning-rate warmup steps."""
     total_steps: int = 0
+    """Total number of scheduled training steps."""
     betas: tuple[float, float] = (0.9, 0.95)
+    """AdamW `(beta1, beta2)` coefficients."""
     start_lr: float = 0.0
+    """Learning rate at step 0."""
     max_lr: float = 1e-4
+    """Peak learning rate."""
     final_lr: float = 1e-5
+    """Learning rate at `total_steps`."""
     weight_decay: float = 0.1
+    """AdamW weight decay."""
 
     @classmethod
     def from_yaml(cls, file_path: str):

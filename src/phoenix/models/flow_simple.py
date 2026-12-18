@@ -881,56 +881,37 @@ class FlowTransformerModel(nn.Module):
 
 @dataclass
 class FlowTransformerConfig:
-    """
-    The flow matching model configuration.
-
-    Attributes
-    ----------
-    d_genes
-        Per-gene input/output feature dimension.
-    d_image
-        Dimensionality of the (pre-extracted) image conditioning features.
-    d_model
-        Main transformer hidden dimension.
-    d_cross
-        Cross-attention conditioning dimension.
-    n_heads
-        Number of attention heads.
-    n_layers
-        Number of `FlowTransformerBlock` layers.
-    qkv_bias
-        Whether attention projections use a bias term.
-    ffn_bias
-        Whether feed-forward projections use a bias term.
-    ffn_mult
-        Feed-forward hidden-dimension multiplier.
-    attn_drop
-        Attention dropout probability.
-    proj_drop
-        Output projection dropout probability.
-    n_classes
-        Number of classes for classifier-free guidance; disabled when 0.
-    cls_drop
-        Label dropout probability for classifier-free guidance.
-    checkpoint
-        Whether to use gradient checkpointing in the forward pass.
-    """
+    """The flow matching model configuration."""
 
     d_genes: int = 8
+    """Per-gene input/output feature dimension."""
     d_image: int = 1536
+    """Dimensionality of the (pre-extracted) image conditioning features."""
     d_model: int = 1024
+    """Main transformer hidden dimension."""
     d_cross: int = 1024
+    """Cross-attention conditioning dimension."""
     n_heads: int = 16
+    """Number of attention heads."""
     n_layers: int = 24
+    """Number of `FlowTransformerBlock` layers."""
     qkv_bias: bool = False
+    """Whether attention projections use a bias term."""
     ffn_bias: bool = False
+    """Whether feed-forward projections use a bias term."""
     ffn_mult: int = 4
+    """Feed-forward hidden-dimension multiplier."""
     attn_drop: float = 0.0
+    """Attention dropout probability."""
     proj_drop: float = 0.0
+    """Output projection dropout probability."""
     n_classes: int = 16
+    """Number of classes for classifier-free guidance; disabled when 0."""
     cls_drop: float = 0.1
+    """Label dropout probability for classifier-free guidance."""
 
     checkpoint: bool = True
+    """Whether to use gradient checkpointing in the forward pass."""
 
     @classmethod
     def from_yaml(cls, file_path: str):

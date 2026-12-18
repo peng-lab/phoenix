@@ -135,4 +135,11 @@ nitpick_ignore = [
     # If building the documentation fails because of a missing link that is outside your control,
     # you can add an exception to this list.
     #     ("py:class", "igraph.Graph"),
+    # Not in intersphinx_mapping (scverse defaults only), or private paths that no inventory lists.
+    ("py:class", "torch.Tensor"),
+    ("py:class", "torch.device"),
+    ("py:class", "torch.nn.modules.module.Module"),
+    ("py:class", "torch.optim.optimizer.Optimizer"),
+    ("py:class", "torchvision.transforms.transforms.Compose"),
+    ("py:class", "spatialdata._core.spatialdata.SpatialData"),
 ]
