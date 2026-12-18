@@ -4,6 +4,7 @@
 
 [![Tests][badge-tests]][tests]
 [![Documentation][badge-docs]][documentation]
+[![PyPI][badge-pypi]][pypi]
 
 [[preprint](https://doi.org/10.64898/2026.04.25.720812)] [[weights](https://huggingface.co/peng-lab/phoenix)] [[notebook](https://github.com/peng-lab/phoenix/blob/main/phoenix_demo.ipynb)]
 
@@ -244,4 +245,6 @@ See the [full license text][license] for the exact terms.
 [badge-tests]: https://img.shields.io/github/actions/workflow/status/peng-lab/phoenix/test.yaml?branch=main
 [badge-docs]: https://app.readthedocs.org/projects/phoenix-spatial/badge/
 [documentation]: https://phoenix-spatial.readthedocs.io
+[badge-pypi]: https://img.shields.io/pypi/v/phoenix-spatial
+[pypi]: https://pypi.org/project/phoenix-spatial/
 [changelog]: https://phoenix-spatial.readthedocs.io/page/changelog.html
